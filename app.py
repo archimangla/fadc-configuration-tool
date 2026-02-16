@@ -21,14 +21,16 @@ def index():
         application = request.form["application"]
         evaluators = int(request.form["evaluators"])
         corporate_panel = 0
+        bgt_format = request.form.get("bgt_format", "10dp_10ts")
 
-        result = calculate(dp, ts, application, evaluators, corporate_panel)
+        result = calculate(dp, ts, application, evaluators, corporate_panel, bgt_format)
         inputs = {
             "dp": dp,
             "ts": ts,
             "application": application,
             "evaluators": evaluators,
             "corporate_panel": corporate_panel,
+            "bgt_format": bgt_format,
         }
 
         if "error" in result:
@@ -128,7 +130,8 @@ def _parse_export_form():
     application = request.form["application"]
     evaluators = int(request.form["evaluators"])
     corporate_panel = 0
-    return dp, ts, application, evaluators, corporate_panel
+    bgt_format = request.form.get("bgt_format", "10dp_10ts")
+    return dp, ts, application, evaluators, corporate_panel, bgt_format
 
 
 def _parse_import_export_form():
@@ -136,6 +139,7 @@ def _parse_import_export_form():
     corporate_panel = 0
     location_name = request.form.get("location_name") or "Location"
     evaluators = int(request.form["evaluators"])
+    bgt_format = request.form.get("bgt_format", "10dp_10ts")
 
     evaluator_rows = []
     for i in range(1, evaluators + 1):
@@ -144,7 +148,7 @@ def _parse_import_export_form():
         ev_ts = int(request.form.get(f"ev_ts_{i}") or 0)
         evaluator_rows.append({"name": name, "dp": ev_dp, "ts": ev_ts})
 
-    return evaluator_rows, application, corporate_panel, location_name
+    return evaluator_rows, application, corporate_panel, location_name, bgt_format
 
 
 def _parse_import_export_all_form():
@@ -152,6 +156,7 @@ def _parse_import_export_all_form():
     corporate_panel = 0
     sensor_mode = request.form.get("sensor_mode", "single")
     locations = int(request.form["locations"])
+    bgt_format = request.form.get("bgt_format", "10dp_10ts")
 
     all_locations = []
     for loc_index in range(1, locations + 1):
@@ -168,7 +173,7 @@ def _parse_import_export_all_form():
             "evaluators": evaluator_rows,
         })
 
-    return all_locations, application, corporate_panel, sensor_mode
+    return all_locations, application, corporate_panel, sensor_mode, bgt_format
 
 
 def _sensor_split(total_dp, application, sensor_mode):
@@ -274,8 +279,8 @@ def export_xlsx():
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
-    dp, ts, application, evaluators, corporate_panel = _parse_export_form()
-    result = calculate(dp, ts, application, evaluators, corporate_panel)
+    dp, ts, application, evaluators, corporate_panel, bgt_format = _parse_export_form()
+    result = calculate(dp, ts, application, evaluators, corporate_panel, bgt_format)
     if "error" in result:
         return abort(400, result["error"])
 
@@ -318,8 +323,8 @@ def export_xlsx():
 
 @app.route("/export/csv", methods=["POST"])
 def export_csv():
-    dp, ts, application, evaluators, corporate_panel = _parse_export_form()
-    result = calculate(dp, ts, application, evaluators, corporate_panel)
+    dp, ts, application, evaluators, corporate_panel, bgt_format = _parse_export_form()
+    result = calculate(dp, ts, application, evaluators, corporate_panel, bgt_format)
     if "error" in result:
         return abort(400, result["error"])
 
@@ -353,8 +358,8 @@ def export_import_xlsx():
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
-    evaluator_rows, application, corporate_panel, location_name = _parse_import_export_form()
-    result, warnings = calculate_import(evaluator_rows, application, corporate_panel)
+    evaluator_rows, application, corporate_panel, location_name, bgt_format = _parse_import_export_form()
+    result, warnings = calculate_import(evaluator_rows, application, corporate_panel, bgt_format)
     if "error" in result:
         return abort(400, result["error"])
 
@@ -398,8 +403,8 @@ def export_import_xlsx():
 
 @app.route("/export/import/csv", methods=["POST"])
 def export_import_csv():
-    evaluator_rows, application, corporate_panel, location_name = _parse_import_export_form()
-    result, warnings = calculate_import(evaluator_rows, application, corporate_panel)
+    evaluator_rows, application, corporate_panel, location_name, bgt_format = _parse_import_export_form()
+    result, warnings = calculate_import(evaluator_rows, application, corporate_panel, bgt_format)
     if "error" in result:
         return abort(400, result["error"])
 
@@ -434,13 +439,13 @@ def export_import_xlsx_all():
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
-    all_locations, application, corporate_panel, sensor_mode = _parse_import_export_all_form()
+    all_locations, application, corporate_panel, sensor_mode, bgt_format = _parse_import_export_all_form()
     if not all_locations:
         return abort(400, "No locations found.")
 
     location_results = []
     for loc in all_locations:
-        result, warnings = calculate_import(loc["evaluators"], application, corporate_panel)
+        result, warnings = calculate_import(loc["evaluators"], application, corporate_panel, bgt_format)
         if "error" in result:
             return abort(400, result["error"])
         location_results.append({
@@ -451,6 +456,7 @@ def export_import_xlsx_all():
     agg = {
         "total_dp": sum(item["result"]["Summary"]["Total DP"] for item in location_results),
         "total_ts": sum(item["result"]["Summary"]["Total TS"] for item in location_results),
+        "bgt": sum(item["result"]["Summary"]["BGT"] for item in location_results),
         "cubicles": sum(item["result"]["Summary"]["Cubicles Required"] for item in location_results),
         "switch": sum(item["result"]["Summary"]["Switch"] for item in location_results),
         "fds": sum(item["result"]["Summary"]["FDS"] for item in location_results),
@@ -625,8 +631,8 @@ def export_import_xlsx_all():
              main_qty=agg["total_dp"], spare="", total=agg["total_dp"], row_fill=section_fill_light)
     row_cells()
     fill_row(row, "L", "Board rack BGT07 84TE",
-             [ev["DP"] for evals in loc_evals for ev in evals],
-             main_qty=agg["total_dp"], spare="", total=agg["total_dp"], row_fill=section_fill_light)
+             [ev["BGT"] for evals in loc_evals for ev in evals],
+             main_qty=agg["bgt"], spare="", total=agg["bgt"], row_fill=section_fill_light)
     row_cells()
     fill_row(row, "L", "Backplane BP-PWR-0",
              [ev["Config"]["PWR0"] for evals in loc_evals for ev in evals],
@@ -816,6 +822,7 @@ def import_confirm():
     locations = int(request.form["locations"])
     application = request.form["application"]
     sensor_mode = request.form.get("sensor_mode", "single")
+    bgt_format = request.form.get("bgt_format", "10dp_10ts")
     corporate_panel = 0
 
     location_results = []
@@ -828,7 +835,7 @@ def import_confirm():
             ev_ts = int(request.form.get(f"loc_{loc_index}_ev_ts_{ev_index}") or 0)
             evaluator_rows.append({"name": name, "dp": ev_dp, "ts": ev_ts})
 
-        result, warnings = calculate_import(evaluator_rows, application, corporate_panel)
+        result, warnings = calculate_import(evaluator_rows, application, corporate_panel, bgt_format)
         if "error" in result:
             return render_template("import.html", parsed=None, error=result["error"])
 
@@ -841,6 +848,7 @@ def import_confirm():
     agg = {
         "total_dp": sum(item["result"]["Summary"]["Total DP"] for item in location_results),
         "total_ts": sum(item["result"]["Summary"]["Total TS"] for item in location_results),
+        "bgt": sum(item["result"]["Summary"]["BGT"] for item in location_results),
         "cubicles": sum(item["result"]["Summary"]["Cubicles Required"] for item in location_results),
         "switch": sum(item["result"]["Summary"]["Switch"] for item in location_results),
         "fds": sum(item["result"]["Summary"]["FDS"] for item in location_results),

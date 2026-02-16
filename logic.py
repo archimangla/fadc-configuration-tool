@@ -4,9 +4,21 @@ def ceil_div(a, b):
     return (a + b - 1) // b
 
 
-def calculate(dp, ts, application, evaluators, corporate_panel=0):
+def calculate(dp, ts, application, evaluators, corporate_panel=0, bgt_format="10dp_10ts"):
 
     application = application.strip().upper().replace(" ", "").replace("-", "")
+    
+    # Calculate BGT based on format
+    if bgt_format == "4dp_4ts":
+        bgt_dp_capacity = 4
+        bgt_ts_capacity = 4
+    else:  # default to 10dp_10ts
+        bgt_dp_capacity = 10
+        bgt_ts_capacity = 10
+    
+    bgt_for_dp = ceil_div(dp, bgt_dp_capacity)
+    bgt_for_ts = ceil_div(ts, bgt_ts_capacity)
+    bgt_required = max(bgt_for_dp, bgt_for_ts)
 
     # cubicle calculation
     cubicles = max(
@@ -102,6 +114,11 @@ def calculate(dp, ts, application, evaluators, corporate_panel=0):
 
             # com
             com = 1
+            
+            # Calculate BGT for this evaluator
+            eval_bgt_for_dp = ceil_div(dp_val, bgt_dp_capacity) if dp_val > 0 else 0
+            eval_bgt_for_ts = ceil_div(ts_val, bgt_ts_capacity) if ts_val > 0 else 0
+            eval_bgt = max(eval_bgt_for_dp, eval_bgt_for_ts)
 
             config = {
                 "EXB4": exb4,
@@ -121,6 +138,7 @@ def calculate(dp, ts, application, evaluators, corporate_panel=0):
                 "Cubicle": cub_index + 1,
                 "DP": dp_val,
                 "TS": ts_val,
+                "BGT": eval_bgt,
                 "IO": io,
                 "PSC": psc,
                 "Config": config
@@ -131,6 +149,7 @@ def calculate(dp, ts, application, evaluators, corporate_panel=0):
     summary = {
         "Total DP": dp,
         "Total TS": ts,
+        "BGT": bgt_required,
         "Cubicles Required": cubicles,
         "Switch": cubicles * 2,
         "FDS": ceil_div(dp, 100),

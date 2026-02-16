@@ -179,8 +179,8 @@
     <tr style="background-color:#DDEBF7">
         <td>L</td>
         <td>Board rack BGT07 84TE</td>
-        {% for item in location_results %}{% for ev in item["result"]["Evaluators"] %}<td>{{ ev["DP"] }}</td>{% endfor %}{% endfor %}
-        <td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td>
+        {% for item in location_results %}{% for ev in item["result"]["Evaluators"] %}<td>{{ ev["BGT"] }}</td>{% endfor %}{% endfor %}
+        <td>{{ agg["bgt"] }}</td><td></td><td>{{ agg["bgt"] }}</td>
     </tr>
     <tr style="background-color:#DDEBF7"><td>L</td><td>Backplane BP-PWR-0</td>{% for item in location_results %}{% for ev in item["result"]["Evaluators"] %}<td>{{ ev["Config"]["PWR0"] }}</td>{% endfor %}{% endfor %}<td>{{ totals["PWR0"] }}</td><td></td><td>{{ totals["PWR0"] }}</td></tr>
     <tr style="background-color:#DDEBF7"><td>L</td><td>Backplane BP-PWR-4</td>{% for item in location_results %}{% for ev in item["result"]["Evaluators"] %}<td>{{ ev["Config"]["PWR4"] }}</td>{% endfor %}{% endfor %}<td>{{ totals["PWR4"] }}</td><td></td><td>{{ totals["PWR4"] }}</td></tr>

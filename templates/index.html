@@ -94,6 +94,12 @@
         <option value="STATION">STATION</option>
     </select>
 
+    <label>BGT Format</label>
+    <select name="bgt_format" id="bgtFormatSelect" required>
+        <option value="10dp_10ts" selected>10 DP / 10 TS</option>
+        <option value="4dp_4ts">4 DP / 4 TS</option>
+    </select>
+
     <label>Evaluators</label>
     <input type="number" name="evaluators" required>
 
@@ -166,7 +172,7 @@
         <td>Overvoltage protection BSI004 GS01 CC !</td>
         <td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td>
     </tr>
-    <tr><td>L</td><td>Board rack BGT07 84TE</td><td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td></tr>
+    <tr><td>L</td><td>Board rack BGT07 84TE</td><td>{{ result["Summary"]["BGT"] }}</td><td></td><td>{{ result["Summary"]["BGT"] }}</td></tr>
     <tr><td>L</td><td>Backplane BP-PWR-0</td><td>{{ totals["PWR0"] }}</td><td></td><td>{{ totals["PWR0"] }}</td></tr>
     <tr><td>L</td><td>Backplane BP-PWR-4</td><td>{{ totals["PWR4"] }}</td><td></td><td>{{ totals["PWR4"] }}</td></tr>
     <tr><td>L</td><td>Backplane BP-PWR-8</td><td>{{ totals["PWR8"] }}</td><td></td><td>{{ totals["PWR8"] }}</td></tr>
