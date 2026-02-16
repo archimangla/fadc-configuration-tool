@@ -11,34 +11,41 @@ app = Flask(__name__)
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    result = None
-    error = None
-    inputs = None
+    try:
+        result = None
+        error = None
+        inputs = None
 
-    if request.method == "POST":
-        dp = int(request.form["dp"])
-        ts = int(request.form["ts"])
-        application = request.form["application"]
-        evaluators = int(request.form["evaluators"])
-        corporate_panel = 0
-        bgt_format = request.form.get("bgt_format", "10dp_10ts")
+        if request.method == "POST":
+            dp = int(request.form["dp"])
+            ts = int(request.form["ts"])
+            application = request.form["application"]
+            evaluators = int(request.form["evaluators"])
+            corporate_panel = 0
 
-        result = calculate(dp, ts, application, evaluators, corporate_panel, bgt_format)
-        inputs = {
-            "dp": dp,
-            "ts": ts,
-            "application": application,
-            "evaluators": evaluators,
-            "corporate_panel": corporate_panel,
-            "bgt_format": bgt_format,
-        }
+            result = calculate(dp, ts, application, evaluators, corporate_panel)
+            inputs = {
+                "dp": dp,
+                "ts": ts,
+                "application": application,
+                "evaluators": evaluators,
+                "corporate_panel": corporate_panel,
+            }
 
-        if "error" in result:
-            error = result["error"]
-            result = None
+            if "error" in result:
+                error = result["error"]
+                result = None
 
-    return render_template("index.html", result=result, error=error, inputs=inputs, warnings=None)
+        return render_template(
+            "index.html",
+            result=result,
+            error=error,
+            inputs=inputs,
+            warnings=None
+        )
 
+    except Exception as e:
+        return f"App error: {str(e)}", 200
 
 def _parse_excel(file_stream):
     wb = load_workbook(file_stream, data_only=True)
