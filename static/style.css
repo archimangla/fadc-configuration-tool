@@ -1,0 +1,120 @@
+body {
+    font-family: Arial;
+    margin: 40px;
+}
+
+.input-box {
+    width: 300px;
+    padding: 15px;
+    border: 1px solid #333;
+}
+
+input, select, button{
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 6px;
+}
+
+table {
+    border-collapse: collapse;
+    min-width: 900px;
+}
+
+td, th {
+    border: 1px solid #333;
+    padding: 6px 10px;
+    text-align: center;
+}
+
+th {
+    background-color: #e6e6e6;
+    font-weight: bold;
+}
+
+td:first-child {
+    text-align: left;
+    font-weight: bold;
+}
+
+
+h3 {
+    margin-top: 30px;
+}
+.error {
+    color: red;
+}
+
+h3 {
+    margin-top: 40px;
+}
+
+b {
+    font-weight: bold;
+}
+.action-buttons {
+    margin-top: 30px;
+}
+
+.action-buttons button {
+    padding: 8px 14px;
+    margin-right: 10px;
+    border: 1px solid #333;
+    background-color: #f2f2f2;
+    cursor: pointer;
+}
+
+.action-buttons button:hover {
+    background-color: #e0e0e0;
+}
+.action-buttons form {
+    display: inline;
+}
+
+@media print {
+    .action-buttons {
+        display: none;
+    }
+}
+
+.error-box {
+    border: 1px solid red;
+    background-color: #ffe5e5;
+    color: #a00000;
+    padding: 10px;
+    margin-bottom: 15px;
+    width: 320px;
+}
+.form-card {
+    max-width: 500px;
+    margin: 30px auto;
+    padding: 25px;
+    background: #f8f9fb;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.form-card label {
+    font-weight: 600;
+    display: block;
+    margin-top: 15px;
+}
+
+.form-card input,
+.form-card select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.form-card button {
+    margin-top: 20px;
+    padding: 10px;
+    width: 100%;
+    background: #0d6efd;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+}

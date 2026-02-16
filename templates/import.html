@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Import Excel</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        h1 { text-align: center; }
+        .form-card {
+            max-width: 500px;
+            margin: 30px auto;
+            padding: 25px;
+            background: #f8f9fb;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .form-card label {
+            font-weight: 600;
+            display: block;
+            margin-top: 15px;
+        }
+        .form-card input,
+        .form-card select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .form-card button {
+            margin-top: 20px;
+            padding: 10px;
+            width: 100%;
+            background: #0d6efd;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .summary {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        .link-back { text-align:center; margin-top:20px; }
+    </style>
+</head>
+<body>
+
+<h1>Import Excel</h1>
+
+{% if error %}
+<p style="color:red; text-align:center; font-weight:bold;">{{ error }}</p>
+{% endif %}
+
+{% if parsed %}
+<div class="summary">
+    Imported totals: DP {{ parsed["dp"] }}, TS {{ parsed["ts"] }}, Evaluators {{ parsed["evaluators"]|length }}
+</div>
+
+<form method="POST" action="/import/confirm" class="form-card">
+    <input type="hidden" name="dp" value="{{ parsed['dp'] }}">
+    <input type="hidden" name="ts" value="{{ parsed['ts'] }}">
+    <input type="hidden" name="evaluators" value="{{ parsed['evaluators']|length }}">
+    <input type="hidden" name="locations" value="{{ parsed['locations']|length }}">
+
+    {% for ev in parsed["evaluators"] %}
+        <input type="hidden" name="ev_name_{{ loop.index }}" value="{{ ev['name'] }}">
+        <input type="hidden" name="ev_dp_{{ loop.index }}" value="{{ ev['dp'] }}">
+        <input type="hidden" name="ev_ts_{{ loop.index }}" value="{{ ev['ts'] }}">
+    {% endfor %}
+
+    {% for loc in parsed["locations"] %}
+        {% set loc_index = loop.index %}
+        <input type="hidden" name="loc_name_{{ loc_index }}" value="{{ loc['name'] }}">
+        {% for ev in loc["evaluators"] %}
+            <input type="hidden" name="loc_{{ loc_index }}_ev_name_{{ loop.index }}" value="{{ ev['name'] }}">
+            <input type="hidden" name="loc_{{ loc_index }}_ev_dp_{{ loop.index }}" value="{{ ev['dp'] }}">
+            <input type="hidden" name="loc_{{ loc_index }}_ev_ts_{{ loop.index }}" value="{{ ev['ts'] }}">
+        {% endfor %}
+    {% endfor %}
+
+    <label>Application</label>
+    <select name="application" id="applicationSelect" required>
+        <option value="ABS">ABS</option>
+        <option value="ABSOLUTE">ABSOLUTE</option>
+        <option value="IBH">IBH</option>
+        <option value="YARD">YARD</option>
+        <option value="STATION">STATION</option>
+    </select>
+
+    <label>Sensor Mode</label>
+    <select name="sensor_mode" required>
+        <option value="single">Single</option>
+        <option value="dual">Dual</option>
+    </select>
+
+    <button type="submit">Generate Configuration</button>
+</form>
+{% endif %}
+
+<div class="link-back">
+    <a href="/">Back to Home</a>
+</div>
+
+<script>
+const appSelect = document.getElementById("applicationSelect");
+if (appSelect) {
+    function noop() {}
+    appSelect.addEventListener("change", noop);
+    window.onload = noop;
+}
+</script>
+
+</body>
+</html>

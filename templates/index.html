@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FAdC Configuration Tool</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+
+        h1 { text-align: center; }
+
+        .form-card {
+            max-width: 500px;
+            margin: 30px auto;
+            padding: 25px;
+            background: #f8f9fb;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .form-card label {
+            font-weight: 600;
+            display: block;
+            margin-top: 15px;
+        }
+
+        .form-card input,
+        .form-card select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .form-card button {
+            margin-top: 20px;
+            padding: 10px;
+            width: 100%;
+            background: #0d6efd;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        table { border-collapse: collapse; margin-top: 30px; min-width: 1000px; }
+        th, td { border: 1px solid #333; padding: 6px 10px; text-align: center; }
+        th { background: #e6e6e6; }
+        td:first-child { text-align: left; font-weight: bold; }
+        .bom-table { border-collapse: collapse; margin-top: 30px; min-width: 1000px; }
+        .bom-table th, .bom-table td { border: 1px solid #333; padding: 6px 10px; text-align: center; }
+        .bom-table th { background: #e6e6e6; }
+        .bom-section td { background: #f4f7fb; font-weight: bold; text-align: left; }
+        .bom-header th { background: #d9dde3; }
+
+        .action-buttons { margin-top: 30px; text-align:center; }
+        .action-buttons button, .action-buttons a {
+            padding: 8px 12px;
+            margin-right: 10px;
+            background: #198754;
+            color: white;
+            border-radius: 5px;
+            text-decoration: none;
+            border: none;
+        }
+
+        @media print { .action-buttons { display: none; } }
+    </style>
+</head>
+<body>
+
+<h1>FAdC Configuration Tool</h1>
+
+{% if not result %}
+
+<div style="text-align:center; margin-bottom:20px;">
+    <button type="button" id="showManualBtn" style="margin-right:10px;">Calculate Manually</button>
+    <button type="button" id="showImportBtn">Import Excel</button>
+</div>
+
+<form method="POST" class="form-card" id="manualForm">
+
+    <label>Detection Points (DP)</label>
+    <input type="number" name="dp" required>
+
+    <label>Track Sections (TS)</label>
+    <input type="number" name="ts" required>
+
+    <label>Application</label>
+    <select name="application" id="applicationSelect" required>
+        <option value="ABS">ABS</option>
+        <option value="ABSOLUTE">ABSOLUTE</option>
+        <option value="IBH">IBH</option>
+        <option value="YARD">YARD</option>
+        <option value="STATION">STATION</option>
+    </select>
+
+    <label>Evaluators</label>
+    <input type="number" name="evaluators" required>
+
+    <button type="submit">Generate Configuration</button>
+
+</form>
+
+<form method="POST" action="/import" class="form-card" id="importForm" style="display:none;" enctype="multipart/form-data">
+    <label>Import Excel (.xlsx)</label>
+    <input type="file" name="excel_file" accept=".xlsx" required>
+    <button type="submit">Upload and Continue</button>
+</form>
+
+{% if error %}
+<p style="color:red; text-align:center; font-weight:bold;">{{ error }}</p>
+{% endif %}
+
+{% endif %}
+
+{% if result %}
+
+{% set cubicles = result["Summary"]["Cubicles Required"] %}
+{% set total_dp = result["Summary"]["Total DP"] %}
+{% set total_ts = result["Summary"]["Total TS"] %}
+{% set eval_count = result["Evaluators"]|length %}
+{% set totals = result["Summary"]["Totals"] %}
+
+{% if warnings %}
+<div style="color:#b45309; text-align:center; font-weight:bold; margin-top:10px;">
+    {% for w in warnings %}
+        <div>{{ w }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<table class="bom-table">
+    <tr>
+        <th></th>
+        <th>Column1</th>
+        <th>Description</th>
+        <th>Main Qty</th>
+        <th>Spare</th>
+        <th>Total</th>
+    </tr>
+
+    <tr>
+        <td class="bom-section" rowspan="7">Outdoor</td>
+        <td>L</td>
+        <td>SK140-011RSR180GS05BBIKM12-22GS02,IN4.8m</td>
+        <td rowspan="3">{{ total_dp }}</td>
+        <td rowspan="3"></td>
+        <td rowspan="3">{{ total_dp }}</td>
+    </tr>
+    <tr>
+        <td>L</td>
+        <td>SK140-011RSR180GS05BBIKM12-22GS02,IN9.8m</td>
+    </tr>
+    <tr>
+        <td>L</td>
+        <td>SK140-011,RSR180GS05,BBIK M12-22,IN14.8m</td>
+    </tr>
+    <tr><td>L</td><td>Track lead junction box TLJB-01</td><td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td></tr>
+    <tr><td>L</td><td>Frauscher Rail Deflector FRD001 GS02 60kg</td><td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td></tr>
+    <tr><td>L</td><td>Strain relief clamp SRC- IN make</td><td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td></tr>
+    <tr><td>L</td><td>Line Verification Box LVB-01</td><td></td><td></td><td></td></tr>
+
+    <tr>
+        <td class="bom-section" rowspan="14">Indoor</td>
+        <td>L</td>
+        <td>Overvoltage protection BSI004 GS01 CC !</td>
+        <td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td>
+    </tr>
+    <tr><td>L</td><td>Board rack BGT07 84TE</td><td>{{ total_dp }}</td><td></td><td>{{ total_dp }}</td></tr>
+    <tr><td>L</td><td>Backplane BP-PWR-0</td><td>{{ totals["PWR0"] }}</td><td></td><td>{{ totals["PWR0"] }}</td></tr>
+    <tr><td>L</td><td>Backplane BP-PWR-4</td><td>{{ totals["PWR4"] }}</td><td></td><td>{{ totals["PWR4"] }}</td></tr>
+    <tr><td>L</td><td>Backplane BP-PWR-8</td><td>{{ totals["PWR8"] }}</td><td></td><td>{{ totals["PWR8"] }}</td></tr>
+    <tr><td>L</td><td>Backplane BP-EXB101-1</td><td>{{ totals["EXB1"] }}</td><td></td><td>{{ totals["EXB1"] }}</td></tr>
+    <tr><td>L</td><td>Backplane BP-EXB101-2</td><td>{{ totals["EXB2"] }}</td><td></td><td>{{ totals["EXB2"] }}</td></tr>
+    <tr><td>L</td><td>Backplane BP-EXB101-4</td><td>{{ totals["EXB4"] }}</td><td></td><td>{{ totals["EXB4"] }}</td></tr>
+    <tr><td>L</td><td>Extension Board IO-EXB</td><td>{{ totals["IO"] }}</td><td></td><td>{{ totals["IO"] }}</td></tr>
+    <tr><td>L</td><td>Backplane connector</td><td>{{ totals["IO"] }}</td><td></td><td>{{ totals["IO"] }}</td></tr>
+    <tr><td>L</td><td>Power supply and Fuse Board PSC</td><td>{{ totals["PSC"] }}</td><td></td><td>{{ totals["PSC"] }}</td></tr>
+    <tr><td>L</td><td>Communication Board COM-AdC101 GS02</td><td>{{ totals["COM"] }}</td><td></td><td>{{ totals["COM"] }}</td></tr>
+    <tr><td>L</td><td>Evaluation board AEB101 GS09</td><td>{{ eval_count }}</td><td></td><td>{{ eval_count }}</td></tr>
+    <tr><td>L</td><td>FDS102 GS01 for FAdC</td><td>{{ result["Summary"]["FDS"] }}</td><td></td><td>{{ result["Summary"]["FDS"] }}</td></tr>
+
+    <tr>
+        <td class="bom-section" rowspan="4">Cubical</td>
+        <td>L</td>
+        <td>Axle counter cubicle FAR-002 with glass door and fan- 35 U Cubicle</td>
+        <td>{{ cubicles }}</td><td></td><td>{{ cubicles }}</td>
+    </tr>
+    <tr><td>L</td><td>Axle counter cubicle - 20U (Half cubicle) FAR-004</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Axle counter cubicle FAR-007 wall mount 15UH , IP-50</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Wiring and Spares Materials</td><td></td><td></td><td></td></tr>
+
+    <tr>
+        <td class="bom-section" rowspan="3">Reset</td>
+        <td>L</td>
+        <td>Reset box RSTBOXV01</td>
+        <td>{{ total_ts }}</td><td></td><td>{{ total_ts }}</td>
+    </tr>
+    <tr><td>L</td><td>Reset cubicle GS02 with name plate and serial number plate</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Co-operation reset panel GS02</td><td></td><td></td><td></td></tr>
+
+    <tr>
+        <td class="bom-section" rowspan="7">Switch</td>
+        <td>L</td>
+        <td>Etherwan L3 Managed Switch Part ref: Etherwan/EX73934E-0VB</td>
+        <td>{{ result["Summary"]["Switch"] }}</td><td></td><td>{{ result["Summary"]["Switch"] }}</td>
+    </tr>
+    <tr><td>L</td><td>Etherwan L2 Managed switch</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Etherwan SFP</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Phoenix Modem TC Extender 6004 ETH-2S</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Surge arrester module DEHN , BXT ML4 BE 180 for DDW-225</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Surge arrester module DEHN , DG S 275 for DDW-225</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Base Part + Rail Adapters + Protective Conductor Terminal</td><td></td><td></td><td></td></tr>
+
+    <tr>
+        <td class="bom-section" rowspan="5">Misc.</td>
+        <td>L</td>
+        <td>Surge Protector 24V DC</td>
+        <td></td><td></td><td></td>
+    </tr>
+    <tr><td>L</td><td>ON Delay Timer (External)( EAPL MAKE)</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>RESET Relay OEN</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Patch Cables (average for 0.5m to 2m) (Straight)</td><td></td><td></td><td></td></tr>
+    <tr><td>L</td><td>Rack-mounted fan 24 V (DC) for 482.6 mm (19\") air throughput 320-480 m3/h</td><td></td><td></td><td></td></tr>
+
+    <tr>
+        <td class="bom-section" rowspan="1">Tools</td>
+        <td>L</td>
+        <td>Mainline Toolkit+ASD101+Multimeter Fluke</td>
+        <td></td><td></td><td></td>
+    </tr>
+</table>
+
+<table>
+
+<tr>
+    <th rowspan="2">Components</th>
+    {% for c in range(1, cubicles + 1) %}
+        {% set evals = result["Evaluators"] | selectattr("Cubicle","equalto",c) | list %}
+        <th colspan="{{ evals|length }}">Cubicle {{ c }}</th>
+    {% endfor %}
+    <th rowspan="2">Total</th>
+</tr>
+
+<tr>
+    {% for ev in result["Evaluators"] %}
+        <th>Eval {{ ev["Evaluator"] }}</th>
+    {% endfor %}
+</tr>
+
+<!-- infra rows based on evaluators -->
+
+{% for label in ["Sensor","BSI","AEB","TLJB","Deflector","SRC"] %}
+<tr>
+    <td>{{ label }}</td>
+    {% for ev in result["Evaluators"] %}
+        <td>{{ ev["DP"] }}</td>
+    {% endfor %}
+    <td>{{ result["Summary"]["Total DP"] }}</td>
+</tr>
+{% endfor %}
+
+<tr>
+    <td>Switch</td>
+    {% for ev in result["Evaluators"] %}<td></td>{% endfor %}
+    <td>{{ result["Summary"]["Switch"] }}</td>
+</tr>
+
+<tr>
+    <td>FDS</td>
+    {% for ev in result["Evaluators"] %}<td></td>{% endfor %}
+    <td>{{ result["Summary"]["FDS"] }}</td>
+</tr>
+
+<tr>
+    <td>Reset Box</td>
+    {% for ev in result["Evaluators"] %}<td>{{ ev["TS"] }}</td>{% endfor %}
+    <td>{{ result["Summary"]["Total TS"] }}</td>
+</tr>
+
+{% if result["Summary"]["Corporate Panel"] %}
+<tr>
+    <td>Corporate Panel</td>
+    {% for ev in result["Evaluators"] %}<td></td>{% endfor %}
+    <td>{{ result["Summary"]["Corporate Panel"] }}</td>
+</tr>
+{% endif %}
+
+<!-- CONFIGURATION ROWS -->
+
+{% set config_rows = [
+    ("IO","IO"),
+    ("PSC","PSC"),
+    ("BP-EXB-4","EXB4"),
+    ("BP-EXB-2","EXB2"),
+    ("BP-EXB-1","EXB1"),
+    ("BP-PWR-8","PWR8"),
+    ("BP-PWR-4","PWR4"),
+    ("BP-PWR-0","PWR0"),
+    ("COM","COM")
+] %}
+
+{% for label, key in config_rows %}
+<tr>
+    <td>{{ label }}</td>
+    {% for ev in result["Evaluators"] %}
+        {% if key == "IO" %}
+            <td>{{ ev["IO"] }}</td>
+        {% elif key == "PSC" %}
+            <td>{{ ev["PSC"] }}</td>
+        {% else %}
+            <td>{{ ev["Config"][key] }}</td>
+        {% endif %}
+    {% endfor %}
+    <td>{{ result["Summary"]["Totals"][key] }}</td>
+</tr>
+{% endfor %}
+
+</table>
+
+<h3>Cubicle-wise DP & TS</h3>
+
+<table>
+<tr>
+    <th></th>
+    {% for c in range(1, cubicles + 1) %}
+        <th>Cubicle {{ c }}</th>
+    {% endfor %}
+    <th>Total</th>
+</tr>
+
+<tr>
+    <td>DP</td>
+    {% for c in range(1, cubicles + 1) %}
+        {% set val = result["Summary"]["Total DP"] - (c-1)*40 %}
+        <td>{{ 40 if val > 40 else (0 if val < 0 else val) }}</td>
+    {% endfor %}
+    <td>{{ result["Summary"]["Total DP"] }}</td>
+</tr>
+
+<tr>
+    <td>TS</td>
+    {% for c in range(1, cubicles + 1) %}
+        {% set val = result["Summary"]["Total TS"] - (c-1)*40 %}
+        <td>{{ 40 if val > 40 else (0 if val < 0 else val) }}</td>
+    {% endfor %}
+    <td>{{ result["Summary"]["Total TS"] }}</td>
+</tr>
+
+</table>
+
+<form id="exportForm" method="POST" style="display:none;">
+    <input type="hidden" name="dp" value="{{ inputs['dp'] }}">
+    <input type="hidden" name="ts" value="{{ inputs['ts'] }}">
+    <input type="hidden" name="application" value="{{ inputs['application'] }}">
+    <input type="hidden" name="evaluators" value="{{ inputs['evaluators'] }}">
+</form>
+
+<div class="action-buttons">
+    <a href="/">New Calculation</a>
+    <button type="submit" form="exportForm" formaction="/export/xlsx">Export Excel (.xlsx)</button>
+    <button type="submit" form="exportForm" formaction="/export/csv">Export CSV (.zip)</button>
+    <button onclick="window.print()">Save / Print PDF</button>
+</div>
+
+{% endif %}
+
+<script>
+const showManualBtn = document.getElementById("showManualBtn");
+const showImportBtn = document.getElementById("showImportBtn");
+const manualForm = document.getElementById("manualForm");
+const importForm = document.getElementById("importForm");
+
+if (showManualBtn && showImportBtn && manualForm && importForm) {
+    showManualBtn.addEventListener("click", () => {
+        manualForm.style.display = "block";
+        importForm.style.display = "none";
+    });
+    showImportBtn.addEventListener("click", () => {
+        manualForm.style.display = "none";
+        importForm.style.display = "block";
+    });
+}
+</script>
+
+</body>
+</html>
